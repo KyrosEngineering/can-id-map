@@ -1,0 +1,103 @@
+# Example message map. Everything downstream is generated from this file.
+#
+#   can-id-map gen examples/powertrain.yaml --out gen/
+
+bus:
+  name: Powertrain
+  prefix: PT            # C prefix: PT_ID_*, PT_Dispatch, PT_On_*
+  id_format: standard   # standard (11-bit) or extended (29-bit)
+  fd: false             # true allows CAN FD payload lengths up to 64
+
+messages:
+  - name: motor_command
+    id: 0x100
+    dlc: 8
+    sender: vcu
+    period_ms: 10
+    description: Commanded torque and operating mode.
+    signals:
+      - name: torque_setpoint
+        start_bit: 0
+        length: 16
+        type: signed
+        scale: 0.1
+        offset: 0
+        unit: Nm
+        description: Positive drives forward.
+      - name: mode
+        start_bit: 16
+        length: 8
+        type: enum
+        description: 0 = off, 1 = standby, 2 = run, 3 = fault-clear.
+      - name: enable
+        start_bit: 24
+        length: 1
+        type: bool
+      - name: rolling_counter
+        start_bit: 32
+        length: 8
+        description: Increments every frame; receiver rejects a stalled counter.
+
+  - name: motor_status
+    id: 0x101
+    dlc: 8
+    sender: inverter
+    period_ms: 10
+    description: Measured speed, current and temperature.
+    signals:
+      - name: speed
+        start_bit: 0
+        length: 16
+        type: signed
+        scale: 0.5
+        unit: rpm
+      - name: current
+        start_bit: 16
+        length: 16
+        type: signed
+        scale: 0.01
+        unit: A
+      - name: temperature
+        start_bit: 32
+        length: 8
+        type: signed
+        offset: -40
+        unit: degC
+      - name: fault_flags
+        start_bit: 40
+        length: 16
+
+  - name: battery_status
+    id: 0x200
+    dlc: 6
+    sender: bms
+    period_ms: 100
+    description: Pack voltage, current and state of charge.
+    signals:
+      - name: pack_voltage
+        start_bit: 0
+        length: 16
+        scale: 0.01
+        unit: V
+      - name: pack_current
+        start_bit: 16
+        length: 16
+        type: signed
+        scale: 0.01
+        unit: A
+      - name: state_of_charge
+        start_bit: 32
+        length: 8
+        scale: 0.5
+        unit: "%"
+
+  - name: emergency_stop
+    id: 0x010
+    dlc: 1
+    sender: safety
+    description: Highest priority on the bus. Lowest identifier wins arbitration.
+    signals:
+      - name: stop_reason
+        start_bit: 0
+        length: 8
+        type: enum
